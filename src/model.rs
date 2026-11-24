@@ -1185,6 +1185,10 @@ pub enum Action {
     /// Preview volume locally during a drag; send it to Spotify on release.
     PreviewVolume(u8),
     VolumeBy(i8),
+    /// Local playback speed up or down by `delta`.
+    SpeedBy(f32),
+    /// Local playback speed set exactly.
+    SetSpeed(f32),
     ToggleMute,
     ToggleShuffle,
     CycleRepeat,

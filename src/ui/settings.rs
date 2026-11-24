@@ -845,8 +845,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         )
         .when(!cfg!(target_os = "macos")),
         RowText::new(start_with_computer.clone(), start_detail).when(start_available),
+        RowText::new(
+            gettext(locale, "Playback speed"),
+            format!(
+                "{} {}",
+                gettext(
+                    locale,
+                    "Play music faster or slower, pitch following the speed.",
+                ),
+                super::keys::platform_shortcut("Ctrl+Shift+Up/Down.", "Cmd+Shift+Up/Down."),
+            ),
+        ),
     ];
-    for index in [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12] {
+    for index in [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 16] {
         playback_rows[index].available &= built_in;
     }
     if section_matches(&needle, &playback, &playback_rows) {
@@ -972,6 +983,28 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     playback_dirty = true;
                 }
             });
+            filtered_row_sized(
+                ui,
+                &palette,
+                &needle,
+                &playback,
+                &playback_rows[16],
+                220.0,
+                |ui| {
+                    if setting_slider(
+                        ui,
+                        &palette,
+                        &mut app.settings.speed,
+                        crate::speed::RANGE,
+                        |slider| slider.step_by(f64::from(crate::speed::STEP)),
+                        |value| value.custom_formatter(|v, _| format!("{v:.2}x")),
+                    )
+                    .changed()
+                    {
+                        app.actions.push(Action::SetSpeed(app.settings.speed));
+                    }
+                },
+            );
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[6], |ui| {
                 if widgets::switch(
                     ui,

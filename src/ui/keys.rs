@@ -125,6 +125,18 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             key(Modifiers::ALT, Key::ArrowRight, Action::Forward);
             key(Modifiers::COMMAND, Key::ArrowLeft, Action::Previous);
             key(Modifiers::COMMAND, Key::ArrowRight, Action::Next);
+            // Speed takes the shifted arrows first: a plain Command match
+            // would otherwise swallow the extra Shift and move the volume.
+            key(
+                Modifiers::COMMAND | Modifiers::SHIFT,
+                Key::ArrowUp,
+                Action::SpeedBy(crate::speed::STEP),
+            );
+            key(
+                Modifiers::COMMAND | Modifiers::SHIFT,
+                Key::ArrowDown,
+                Action::SpeedBy(-crate::speed::STEP),
+            );
             key(Modifiers::COMMAND, Key::ArrowUp, Action::VolumeBy(5));
             key(Modifiers::COMMAND, Key::ArrowDown, Action::VolumeBy(-5));
         }
@@ -293,6 +305,13 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
         (
             keys(platform_shortcut("Ctrl+↑  /  Ctrl+↓", "Cmd+↑  /  Cmd+↓")),
             gettext(locale, "Volume up or down"),
+        ),
+        (
+            keys(platform_shortcut(
+                "Ctrl+Shift+↑  /  Ctrl+Shift+↓",
+                "Cmd+Shift+↑  /  Cmd+Shift+↓",
+            )),
+            gettext(locale, "Playback speed up or down"),
         ),
         (keys("M"), gettext(locale, "Mute or unmute")),
         (

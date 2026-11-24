@@ -204,6 +204,9 @@ pub struct Tapped {
     control: Arc<crate::sink::AudioControl>,
     tap: Arc<AudioTap>,
     eq: crate::eq::Processor,
+    /// Resamples the signal ahead of the equalizer when the speed
+    /// setting leaves 1, so what is heard and drawn is the shifted audio.
+    speed: crate::speed::Processor,
     /// Player volume, used to calculate the limiter ceiling.
     volume: Box<dyn VolumeGetter + Send>,
     /// Whether this wrapper applies volume after the tap. Otherwise the inner
@@ -224,6 +227,7 @@ impl Tapped {
         volume: Box<dyn VolumeGetter + Send>,
         applies_volume: bool,
         eq: crate::eq::SharedEq,
+        speed: crate::speed::SharedSpeed,
         normalisation: Arc<std::sync::atomic::AtomicU64>,
     ) -> Self {
         Self {
@@ -231,6 +235,7 @@ impl Tapped {
             control,
             tap,
             eq: crate::eq::Processor::new(eq),
+            speed: crate::speed::Processor::new(speed),
             volume,
             applies_volume,
             limiter: crate::limiter::Limiter::new(f64::from(SAMPLE_RATE)),
@@ -266,12 +271,14 @@ impl Sink for Tapped {
 
     fn write(&mut self, packet: AudioPacket, converter: &mut Converter) -> SinkResult<()> {
         if self.control.take_processing_reset() {
+            self.speed.reset();
             self.eq.reset();
             self.limiter = crate::limiter::Limiter::new(f64::from(SAMPLE_RATE));
             self.tap.clear();
         }
         let packet = match packet {
             AudioPacket::Samples(mut samples) => {
+                self.speed.process(&mut samples);
                 self.eq.process(&mut samples);
                 // Post-EQ, pre-volume, pre-normalisation: the equalizer
                 // shapes what the bars show; the volume knob and the
@@ -745,6 +752,7 @@ mod tests {
             Box::new(librespot_playback::mixer::NoOpVolume),
             false,
             eq,
+            crate::speed::shared(),
             Arc::new(std::sync::atomic::AtomicU64::new(1.0f64.to_bits())),
         );
         (tapped, recorded)

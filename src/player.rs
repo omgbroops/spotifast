@@ -62,6 +62,8 @@ pub struct EngineConfig {
     pub tap: Arc<AudioTap>,
     /// The equalizer's settings, shared with the window that sets them.
     pub eq: crate::eq::SharedEq,
+    /// The playback speed setting, shared the same way.
+    pub speed: crate::speed::SharedSpeed,
     /// Proxy used by the Web API client. Librespot only uses the HTTP form.
     pub proxy: crate::settings::ProxyConfig,
     /// The folder a playlist's `spotify:local:` songs play from.
@@ -1016,6 +1018,7 @@ fn sink_builder(
     let buffer_ms = config.buffer_ms;
     let tap = Arc::clone(&config.tap);
     let eq = Arc::clone(&config.eq);
+    let speed = Arc::clone(&config.speed);
     let notify_device = Arc::clone(&notify);
     let report: ErrorHook = Arc::new(move |message: String| {
         let snapshot = {
@@ -1048,6 +1051,7 @@ fn sink_builder(
                 ceiling,
                 false,
                 eq,
+                speed,
                 normalisation,
             )) as Box<dyn Sink>
         }),
@@ -2036,6 +2040,7 @@ mod tests {
             buffer_ms: crate::sink::DEFAULT_BUFFER_MS,
             tap: AudioTap::new(),
             eq: crate::eq::shared(),
+            speed: crate::speed::shared(),
             device_name: "Spotifast".into(),
             bitrate_kbps: 320,
             normalisation: false,

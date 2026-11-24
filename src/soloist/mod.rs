@@ -1279,6 +1279,7 @@ mod tests {
             crate::settings::ProxyConfig::Off,
             crate::vis::AudioTap::new(),
             crate::eq::shared(),
+            crate::speed::shared(),
         );
         let handle = Handle::start(Config {
             dirs,

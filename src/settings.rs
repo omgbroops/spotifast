@@ -270,6 +270,8 @@ pub struct Settings {
     pub normalisation: bool,
     pub autoplay: bool,
     pub gapless: bool,
+    /// Local playback speed: 0.25 to 2.5, pitch following the rate.
+    pub speed: f32,
     /// The output local playback uses: the id of a device
     /// `fastframe_audio::output_devices` lists, or `None` for the system
     /// default. Files from 0.13.3 and earlier may hold a device's name instead; see
@@ -504,6 +506,7 @@ impl Default for Settings {
             normalisation: false,
             autoplay: true,
             gapless: true,
+            speed: 1.0,
             audio_device: None,
             local_files_folder: None,
             audio_buffer_ms: default_buffer_ms(),

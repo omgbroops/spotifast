@@ -921,6 +921,9 @@ pub struct App {
     held_update: Option<HeldUpdate>,
     /// Winamp window state and active skin.
     pub winamp: crate::winamp::WinampState,
+    /// The playback speed the player is following, kept beside `winamp`'s
+    /// equalizer handle for the same reason.
+    speed: crate::speed::SharedSpeed,
     /// The spectrum behind the player bar, when that is chosen.
     pub player_bar_analyser: crate::vis::WideAnalyser,
     /// The window's pixels per point when it last drew, so artwork chosen
@@ -1133,6 +1136,8 @@ impl App {
         if let Ok(mut shared) = eq.lock() {
             *shared = eq_settings(&settings);
         }
+        let speed = crate::speed::shared();
+        crate::speed::set(&speed, settings.speed);
         let applied_proxy_preferences = settings.proxy_preferences();
         let applied_proxy = match settings.proxy_config() {
             Ok(proxy) => proxy,
@@ -1144,6 +1149,7 @@ impl App {
             applied_proxy.clone(),
             std::sync::Arc::clone(&tap),
             std::sync::Arc::clone(&eq),
+            std::sync::Arc::clone(&speed),
         );
         let backend = Backend::spawn(
             dirs.clone(),
@@ -1533,6 +1539,7 @@ impl App {
             update_receipt: None,
             held_update: None,
             winamp: crate::winamp::WinampState::new(session.winamp_pos, tap, eq),
+            speed,
             player_bar_analyser: crate::vis::WideAnalyser::default(),
             pixels_per_point: 1.0,
         };
@@ -5388,6 +5395,12 @@ impl App {
         if let Ok(mut shared) = self.winamp.eq.lock() {
             *shared = eq_settings(&self.settings);
         }
+        self.settings_dirty = true;
+    }
+
+    /// Sends the playback speed to the player and marks it for saving.
+    fn push_speed(&mut self) {
+        crate::speed::set(&self.speed, self.settings.speed);
         self.settings_dirty = true;
     }
 
@@ -12853,6 +12866,28 @@ impl App {
                 self.set_volume(percent, true);
             }
             Action::PreviewVolume(percent) => self.set_volume(percent, false),
+            Action::SpeedBy(delta) => {
+                // Snapped to STEP so repeats cannot drift off the grid.
+                let next = ((self.settings.speed + delta) / crate::speed::STEP).round()
+                    * crate::speed::STEP;
+                let next =
+                    next.clamp(*crate::speed::RANGE.start(), *crate::speed::RANGE.end());
+                if (next - self.settings.speed).abs() > f32::EPSILON {
+                    self.settings.speed = next;
+                    self.push_speed();
+                }
+                self.toast(
+                    gettext(self.locale, "Speed {speed}x")
+                        .replace("{speed}", &format!("{next:.2}")),
+                );
+            }
+            Action::SetSpeed(speed) => {
+                let next = speed.clamp(*crate::speed::RANGE.start(), *crate::speed::RANGE.end());
+                if (next - self.settings.speed).abs() > f32::EPSILON {
+                    self.settings.speed = next;
+                    self.push_speed();
+                }
+            }
             Action::VolumeBy(delta) => {
                 if let Some(now) = self.now_playing() {
                     let next =
@@ -13803,6 +13838,7 @@ impl App {
                     self.applied_proxy.clone(),
                     std::sync::Arc::clone(&self.winamp.tap),
                     std::sync::Arc::clone(&self.winamp.eq),
+                    std::sync::Arc::clone(&self.speed),
                 );
                 self.backend.send(Command::RestartEngine(config));
                 if self.local_ready {
@@ -15382,10 +15418,12 @@ pub fn engine_config(
     proxy: crate::settings::ProxyConfig,
     tap: std::sync::Arc<crate::vis::AudioTap>,
     eq: crate::eq::SharedEq,
+    speed: crate::speed::SharedSpeed,
 ) -> EngineConfig {
     EngineConfig {
         tap,
         eq,
+        speed,
         device_name: settings.device_name.trim().to_string(),
         bitrate_kbps: settings.bitrate,
         normalisation: settings.normalisation,
