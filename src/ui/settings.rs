@@ -996,8 +996,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         &palette,
                         &mut app.settings.speed,
                         crate::speed::RANGE,
-                        |slider| slider.step_by(f64::from(crate::speed::STEP)),
-                        |value| value.custom_formatter(|v, _| format!("{v:.2}x")),
+                        |slider| slider.step_by(f64::from(crate::speed::FINE)),
+                        |value| {
+                            value
+                                .speed(f64::from(crate::speed::FINE))
+                                .custom_formatter(|v, _| format!("{v:.2}x"))
+                                .custom_parser(|text| {
+                                    text.trim().trim_end_matches(['x', 'X']).trim().parse().ok()
+                                })
+                        },
                     )
                     .changed()
                     {
@@ -1934,7 +1941,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         .collect();
                     let mut cards = vec![Card {
                         key: BUILT_IN,
-                        label: "Spotifast",
+                        label: crate::i18n::APP_NAME,
                     }];
                     cards.extend(kept.iter().map(|index| Card {
                         key: &choices[*index].name,
@@ -2536,7 +2543,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let source_code = gettext(locale, "Source code");
     let about_rows = [
         RowText::new(
-            format!("Spotifast {}", env!("CARGO_PKG_VERSION")),
+            format!("{} {}", crate::i18n::APP_NAME, env!("CARGO_PKG_VERSION")),
             built_with.clone(),
         ),
         RowText::new(
@@ -2553,7 +2560,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.vertical(|ui| {
                     theme::text(
                         ui,
-                        format!("Spotifast {}", env!("CARGO_PKG_VERSION")),
+                        format!("{} {}", crate::i18n::APP_NAME, env!("CARGO_PKG_VERSION")),
                         theme::semibold(15.0),
                         palette.text,
                     );

@@ -5,6 +5,7 @@
 //! consistent.
 
 use crate::i18n::{Locale, gettext};
+use egui::epaint::Shadow;
 use egui::{Color32, CornerRadius, Response, Sense, Stroke, Vec2};
 use std::borrow::Cow;
 
@@ -39,48 +40,52 @@ pub struct Palette {
 }
 
 impl Palette {
+    /// Monochrome dark, on a 12-step neutral: the ground (sidebar, queue,
+    /// player bar) sits below ink-1 and the page floats one step up on it.
+    /// The primary is ink-12 with ink-1 on it; hue is left to status.
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0f, 0x11, 0x14),
-            panel: Color32::from_rgb(0x15, 0x18, 0x1c),
-            surface: Color32::from_rgb(0x1d, 0x21, 0x27),
-            surface_hover: Color32::from_rgb(0x26, 0x2b, 0x33),
-            surface_active: Color32::from_rgb(0x2f, 0x35, 0x3f),
-            outline: Color32::from_rgb(0x2a, 0x30, 0x38),
-            text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
-            secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
-            dim: Color32::from_rgb(0x6e, 0x77, 0x84),
-            accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
-            accent_hover: Color32::from_rgb(0x3c, 0xe8, 0x7a),
-            on_accent: Color32::from_rgb(0x0a, 0x14, 0x0e),
-            danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
-            warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
-            overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
-            shadow: Color32::from_black_alpha(140),
+            window: Color32::from_rgb(0x11, 0x11, 0x11),
+            panel: Color32::from_rgb(0x0a, 0x0a, 0x0a),
+            surface: Color32::from_rgb(0x22, 0x22, 0x22),
+            surface_hover: Color32::from_rgb(0x2a, 0x2a, 0x2a),
+            surface_active: Color32::from_rgb(0x31, 0x31, 0x31),
+            outline: Color32::from_rgb(0x26, 0x26, 0x26),
+            text: Color32::from_rgb(0xed, 0xed, 0xed),
+            secondary: Color32::from_rgb(0xa3, 0xa3, 0xa3),
+            dim: Color32::from_rgb(0x7b, 0x7b, 0x7b),
+            accent: Color32::from_rgb(0xed, 0xed, 0xed),
+            accent_hover: Color32::from_rgb(0xdb, 0xdb, 0xdb),
+            on_accent: Color32::from_rgb(0x0a, 0x0a, 0x0a),
+            danger: Color32::from_rgb(0xff, 0x95, 0x92),
+            warning: Color32::from_rgb(0xff, 0xca, 0x16),
+            overlay: Color32::from_rgb(0x19, 0x19, 0x19),
+            shadow: Color32::from_black_alpha(128),
             tint: Color32::TRANSPARENT,
         }
     }
 
+    /// Monochrome light: an ink-2 ground with the page white on it.
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xf8, 0xf9, 0xfb),
-            panel: Color32::from_rgb(0xff, 0xff, 0xff),
-            surface: Color32::from_rgb(0xee, 0xf0, 0xf3),
-            surface_hover: Color32::from_rgb(0xe3, 0xe6, 0xeb),
-            surface_active: Color32::from_rgb(0xd7, 0xdb, 0xe1),
-            outline: Color32::from_rgb(0xdd, 0xe1, 0xe6),
-            text: Color32::from_rgb(0x14, 0x17, 0x1a),
-            secondary: Color32::from_rgb(0x53, 0x5b, 0x66),
-            dim: Color32::from_rgb(0x8b, 0x93, 0x9e),
-            accent: Color32::from_rgb(0x15, 0xa6, 0x4a),
-            accent_hover: Color32::from_rgb(0x12, 0x8f, 0x40),
-            on_accent: Color32::WHITE,
-            danger: Color32::from_rgb(0xd6, 0x3b, 0x4c),
-            warning: Color32::from_rgb(0xb8, 0x7a, 0x14),
+            window: Color32::from_rgb(0xff, 0xff, 0xff),
+            panel: Color32::from_rgb(0xf9, 0xf9, 0xf9),
+            surface: Color32::from_rgb(0xf0, 0xf0, 0xf0),
+            surface_hover: Color32::from_rgb(0xe8, 0xe8, 0xe8),
+            surface_active: Color32::from_rgb(0xe0, 0xe0, 0xe0),
+            outline: Color32::from_rgb(0xe0, 0xe0, 0xe0),
+            text: Color32::from_rgb(0x20, 0x20, 0x20),
+            secondary: Color32::from_rgb(0x64, 0x64, 0x64),
+            dim: Color32::from_rgb(0x83, 0x83, 0x83),
+            accent: Color32::from_rgb(0x20, 0x20, 0x20),
+            accent_hover: Color32::from_rgb(0x33, 0x33, 0x33),
+            on_accent: Color32::from_rgb(0xfc, 0xfc, 0xfc),
+            danger: Color32::from_rgb(0xce, 0x2c, 0x31),
+            warning: Color32::from_rgb(0xab, 0x64, 0x00),
             overlay: Color32::from_rgb(0xff, 0xff, 0xff),
-            shadow: Color32::from_black_alpha(50),
+            shadow: Color32::from_black_alpha(40),
             tint: Color32::TRANSPARENT,
         }
     }
@@ -233,8 +238,103 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
     }
 }
 
+/// Containers: panels, cards, menus, dialogs.
 pub const RADIUS: u8 = 8;
 pub const RADIUS_SMALL: u8 = 4;
+/// Every button, field and menu row: the container's radius less 2.
+pub const RADIUS_CONTROL: u8 = 6;
+/// Every structural line: borders, dividers, rings.
+pub const HAIRLINE: f32 = 0.5;
+
+/// A menu's drop under its ring: tight, never a soft blur.
+pub const MENU_SHADOW: Shadow = Shadow {
+    offset: [0, 4],
+    blur: 8,
+    spread: 0,
+    color: Color32::TRANSPARENT,
+};
+/// A dialog's drop, one step deeper than a menu's.
+pub const MODAL_SHADOW: Shadow = Shadow {
+    offset: [0, 6],
+    blur: 10,
+    spread: 0,
+    color: Color32::TRANSPARENT,
+};
+/// The crisp 1px drop under every button, pill and card.
+pub const DROP: Shadow = Shadow {
+    offset: [0, 1],
+    blur: 2,
+    spread: 0,
+    color: Color32::TRANSPARENT,
+};
+
+pub trait WithColor {
+    fn with_color(self, color: Color32) -> Self;
+}
+
+impl WithColor for Shadow {
+    fn with_color(mut self, color: Color32) -> Self {
+        self.color = color;
+        self
+    }
+}
+
+/// The drop's colour: black at half in dark, the ink at 12% in light.
+pub fn drop_color(palette: &Palette) -> Color32 {
+    if palette.dark {
+        Color32::from_black_alpha(128)
+    } else {
+        Color32::from_black_alpha(31)
+    }
+}
+
+/// An overlay's edge: a solid step above it in dark, a faint ring in light.
+pub fn overlay_edge(palette: &Palette) -> Color32 {
+    if palette.dark {
+        palette.surface_active
+    } else {
+        Color32::from_black_alpha(20)
+    }
+}
+
+/// The edge of a control on `ground`: three steps above its fill in dark, a
+/// faint ring in light, so it reads pressable on whatever it sits on.
+pub fn control_edge(palette: &Palette) -> Color32 {
+    if palette.dark {
+        Color32::from_rgb(0x3a, 0x3a, 0x3a)
+    } else {
+        Color32::from_black_alpha(20)
+    }
+}
+
+/// A raised control: its crisp drop, then its fill and edge.
+pub fn paint_raised(
+    painter: &egui::Painter,
+    palette: &Palette,
+    rect: egui::Rect,
+    radius: f32,
+    fill: Color32,
+    edge: Color32,
+) {
+    let corner = CornerRadius::same(radius.round() as u8);
+    painter.add(DROP.with_color(drop_color(palette)).as_shape(rect, corner));
+    painter.rect(
+        rect,
+        corner,
+        fill,
+        Stroke::new(if palette.dark { HAIRLINE } else { 1.0 }, edge),
+        egui::StrokeKind::Inside,
+    );
+}
+
+/// How far a pressed control squeezes: more for small targets.
+pub fn press_scale(response: &Response, small: bool) -> f32 {
+    if response.is_pointer_button_down_on() {
+        if small { 0.92 } else { 0.97 }
+    } else {
+        1.0
+    }
+}
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
@@ -270,20 +370,34 @@ pub fn titlebar_inset(ctx: &egui::Context) -> f32 {
     }
 }
 
-pub fn regular(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::Regular.font_id(size)
+/// From this size up, titles draw in Inter's display cut, whose tighter
+/// spacing is drawn for large text; the text cut reads loose there.
+const DISPLAY_FROM: f32 = 20.0;
+/// The family of Inter's display cut at regular weight.
+const DISPLAY: &str = "inter-display";
+/// The family of Inter's display cut at medium, the heaviest weight drawn.
+const DISPLAY_MEDIUM: &str = "inter-display-medium";
+
+fn display(size: f32, family: &'static str) -> Option<egui::FontId> {
+    (size >= DISPLAY_FROM).then(|| egui::FontId::new(size, egui::FontFamily::Name(family.into())))
 }
 
+pub fn regular(size: f32) -> egui::FontId {
+    display(size, DISPLAY).unwrap_or_else(|| fastframe_fonts::Weight::Regular.font_id(size))
+}
+
+/// Medium (500) is the heaviest weight the interface draws: semibold and
+/// bold draw at it too, and hierarchy comes from size and ink instead.
 pub fn medium(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::Medium.font_id(size)
+    display(size, DISPLAY_MEDIUM).unwrap_or_else(|| fastframe_fonts::Weight::Medium.font_id(size))
 }
 
 pub fn semibold(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::SemiBold.font_id(size)
+    medium(size)
 }
 
 pub fn bold(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::Bold.font_id(size)
+    medium(size)
 }
 
 /// How the desktop renders text, read once per process.
@@ -347,22 +461,12 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.hyperlink_color = palette.text;
     visuals.selection.bg_fill = palette.accent.gamma_multiply(0.35);
     visuals.selection.stroke = Stroke::new(1.0, palette.accent);
-    visuals.window_stroke = Stroke::new(1.0, palette.outline);
-    visuals.window_corner_radius = CornerRadius::same(RADIUS + 2);
+    visuals.window_stroke = Stroke::new(HAIRLINE, overlay_edge(palette));
+    visuals.window_corner_radius = CornerRadius::same(RADIUS);
     visuals.menu_corner_radius = CornerRadius::same(RADIUS);
-    visuals.window_shadow = egui::epaint::Shadow {
-        offset: [0, 6],
-        blur: 24,
-        spread: 0,
-        color: palette.shadow,
-    };
-    visuals.popup_shadow = egui::epaint::Shadow {
-        offset: [0, 4],
-        blur: 16,
-        spread: 0,
-        color: palette.shadow,
-    };
-    let corner = CornerRadius::same(RADIUS_SMALL + 2);
+    visuals.window_shadow = MODAL_SHADOW.with_color(palette.shadow);
+    visuals.popup_shadow = MENU_SHADOW.with_color(palette.shadow);
+    let corner = CornerRadius::same(RADIUS_CONTROL);
     for widget in [
         &mut visuals.widgets.inactive,
         &mut visuals.widgets.hovered,
@@ -376,7 +480,7 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     }
     visuals.widgets.noninteractive.corner_radius = corner;
     visuals.widgets.noninteractive.bg_fill = palette.panel;
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, palette.outline);
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(HAIRLINE, palette.outline);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, palette.text);
     visuals.widgets.inactive.bg_fill = palette.surface;
     visuals.widgets.inactive.weak_bg_fill = palette.surface;
@@ -394,10 +498,10 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     use egui::FontFamily::{Monospace, Proportional};
     use egui::{FontId, TextStyle};
     style.text_styles = [
-        (TextStyle::Small, FontId::new(11.5, Proportional)),
-        (TextStyle::Body, FontId::new(14.0, Proportional)),
-        (TextStyle::Button, FontId::new(14.0, Proportional)),
-        (TextStyle::Heading, FontId::new(22.0, Proportional)),
+        (TextStyle::Small, FontId::new(12.0, Proportional)),
+        (TextStyle::Body, FontId::new(13.0, Proportional)),
+        (TextStyle::Button, FontId::new(13.0, Proportional)),
+        (TextStyle::Heading, FontId::new(20.0, Proportional)),
         (TextStyle::Monospace, FontId::new(13.0, Monospace)),
     ]
     .into();
@@ -430,12 +534,36 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
 /// Inter at its four weights with the monochrome emoji face right behind it
 /// (so every emoji wears the same style, ahead of egui's own pair), then the
 /// installed faces for the scripts Inter lacks, drawn the way the desktop
-/// renders text.
+/// renders text. Heavier weights draw at medium: nothing goes past 500.
 fn install_fonts(ctx: &egui::Context) {
     let emoji = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoEmoji.ttf"));
     let mut fonts = fastframe_fonts::FontSetup::default()
         .companion("noto_emoji", std::sync::Arc::new(emoji))
         .definitions();
+    if let Some(medium) = fonts.font_data.get("inter-medium").cloned() {
+        fonts
+            .font_data
+            .insert("inter-semibold".to_owned(), medium.clone());
+        fonts.font_data.insert("inter-bold".to_owned(), medium);
+    }
+    // Inter's display cut (`opsz` 32) for titles, behind which each family
+    // falls back like the medium one does.
+    let behind: Vec<String> = fonts
+        .families
+        .get(&egui::FontFamily::Name("inter-medium".into()))
+        .map(|family| family.iter().skip(1).cloned().collect())
+        .unwrap_or_default();
+    for (name, weight) in [(DISPLAY, 400.0), (DISPLAY_MEDIUM, 500.0)] {
+        let mut data = egui::FontData::from_static(fastframe_fonts::INTER);
+        data.tweak.coords =
+            egui::epaint::text::VariationCoords::new([(b"wght", weight), (b"opsz", 32.0)]);
+        fonts.font_data.insert(name.to_owned(), std::sync::Arc::new(data));
+        let mut family = vec![name.to_owned()];
+        family.extend(behind.iter().cloned());
+        fonts
+            .families
+            .insert(egui::FontFamily::Name(name.into()), family);
+    }
     text_rendering().apply_to(&mut fonts);
     ctx.set_fonts(fonts);
 }
@@ -623,37 +751,27 @@ pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
     }
 }
 
-/// The app's mark, the same picture as the app icon: the polished green
-/// disc with the play triangle, rasterised once per size by
-/// `util::app_icon_rgba` and drawn wherever the app shows its logo.
+/// The app's mark: a disc in the ink colour with a play triangle cut from
+/// it in the page colour, so it follows the monochrome palette.
 pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
-    let ppp = ui.ctx().pixels_per_point();
-    // The raster keeps two pixels of margin on each side of the disc.
-    let pixels = (diameter * ppp).round() as usize + 4;
-    let id = egui::Id::new(("spotifast-logo", pixels));
-    let texture = ui
-        .ctx()
-        .data(|data| data.get_temp::<egui::TextureHandle>(id))
-        .unwrap_or_else(|| {
-            let image = egui::ColorImage::from_rgba_unmultiplied(
-                [pixels, pixels],
-                &crate::util::app_icon_rgba(pixels),
-            );
-            let texture =
-                ui.ctx()
-                    .load_texture("spotifast-logo", image, egui::TextureOptions::LINEAR);
-            ui.ctx()
-                .data_mut(|data| data.insert_temp(id, texture.clone()));
-            texture
-        });
-    let side = pixels as f32 / ppp;
-    let rect = egui::Rect::from_center_size(center, Vec2::splat(side));
-    ui.painter().image(
-        texture.id(),
-        rect,
-        egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-        Color32::WHITE,
-    );
+    let visuals = ui.visuals();
+    let disc = visuals.override_text_color.unwrap_or(visuals.text_color());
+    let cut = visuals.panel_fill;
+    let painter = ui.painter();
+    painter.circle_filled(center, diameter / 2.0, disc);
+    let side = diameter * 0.36;
+    let offset = Vec2::new(side * 0.12, 0.0);
+    let c = center + offset;
+    let h = side * 0.866;
+    painter.add(egui::Shape::convex_polygon(
+        vec![
+            c + Vec2::new(-h / 2.0, -side / 2.0),
+            c + Vec2::new(h / 2.0, 0.0),
+            c + Vec2::new(-h / 2.0, side / 2.0),
+        ],
+        cut,
+        Stroke::NONE,
+    ));
 }
 
 pub fn circle_button(
@@ -671,11 +789,18 @@ pub fn circle_button(
     });
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
-        let grow = if hovered { 1.05 } else { 1.0 };
-        let radius = diameter / 2.0 * grow;
+        let scale = press_scale(&response, diameter < 28.0);
+        let radius = diameter / 2.0 * scale;
         let fill = if hovered { fill_hover } else { fill };
+        if fill.a() == 255 {
+            let disc = egui::Rect::from_center_size(rect.center(), Vec2::splat(radius * 2.0));
+            ui.painter().add(
+                DROP.with_color(Color32::from_black_alpha(90))
+                    .as_shape(disc, CornerRadius::same(radius.round() as u8)),
+            );
+        }
         ui.painter().circle_filled(rect.center(), radius, fill);
-        let icon_size = diameter * 0.46;
+        let icon_size = diameter * 0.46 * scale;
         let offset = play_glyph_offset(icon, icon_size);
         let icon_rect =
             egui::Rect::from_center_size(rect.center() + offset, Vec2::splat(icon_size));
@@ -723,38 +848,40 @@ pub fn circle_spinner(
 
 /// A pill-shaped text button: filled for the primary action, outlined otherwise.
 pub fn pill_button(ui: &mut egui::Ui, palette: &Palette, label: &str, primary: bool) -> Response {
-    let font = semibold(13.0);
+    let font = medium(13.0);
     let color = if primary {
         palette.on_accent
     } else {
         palette.text
     };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, color);
-    let padding = Vec2::new(18.0, 8.0);
-    let size = galley.size() + padding * 2.0;
+    let padding = Vec2::new(14.0, 0.0);
+    let size = Vec2::new(galley.size().x + padding.x * 2.0, 32.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
     });
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
-        let radius = rect.height() / 2.0;
-        if primary {
+        let scale = press_scale(&response, false);
+        let shown = egui::Rect::from_center_size(rect.center(), rect.size() * scale);
+        let radius = f32::from(RADIUS_CONTROL);
+        let (fill, edge) = if primary {
             let fill = if hovered {
                 palette.accent_hover
             } else {
                 palette.accent
             };
-            ui.painter().rect_filled(rect, radius, fill);
+            (fill, if palette.dark { fill } else { palette.window })
         } else {
-            let stroke_color = if hovered { palette.text } else { palette.dim };
-            ui.painter().rect_stroke(
-                rect,
-                radius,
-                Stroke::new(1.0, stroke_color),
-                egui::StrokeKind::Inside,
-            );
-        }
+            let fill = if hovered {
+                palette.surface_hover
+            } else {
+                palette.surface
+            };
+            (fill, control_edge(palette))
+        };
+        paint_raised(ui.painter(), palette, shown, radius, fill, edge);
         let pos = rect.center() - galley.size() / 2.0;
         ui.painter().galley(pos, galley, color);
     }
@@ -843,7 +970,12 @@ fn soft_button_inner(
         } else {
             palette.surface
         };
-        ui.painter().rect_filled(rect, rect.height() / 2.0, fill);
+        let edge = if active { fill } else { control_edge(palette) };
+        let shown = egui::Rect::from_center_size(
+            rect.center(),
+            rect.size() * press_scale(&response, false),
+        );
+        paint_raised(ui.painter(), palette, shown, shown.height() / 2.0, fill, edge);
         let mut x = rect.left() + padding.x;
         if let Some(icon) = icon {
             let icon = if dismiss.is_some() && hovered {
@@ -1031,34 +1163,23 @@ pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
 mod tests {
     use super::*;
 
-    /// The logo drawn in the app is the app icon's own picture, not a
-    /// disc in the theme's accent colour: it uploads the icon's pixels.
+    /// The logo is drawn, not uploaded: a disc in the ink colour with a
+    /// play triangle cut from it, so it follows the monochrome palette.
     #[test]
-    fn the_logo_in_the_app_is_the_app_icon() {
-        // #given the logo drawn 40 points wide at twice the pixel density
+    fn the_logo_is_drawn_in_the_palette() {
         let ctx = egui::Context::default();
-        ctx.set_pixels_per_point(2.0);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             logo(ui, egui::pos2(40.0, 40.0), 40.0);
         });
-
-        // #then the frame uploads the icon rasterised at that size
-        let uploaded = output
-            .textures_delta
-            .set
-            .values()
-            .flat_map(|deltas| deltas.iter())
-            .find_map(|delta| match &delta.image {
-                egui::ImageData::Color(image) if image.size == [84, 84] => Some(image.clone()),
-                _ => None,
-            })
-            .expect("the logo's texture");
-        let icon = crate::util::app_icon_rgba(84);
-        for (x, y) in [(42, 10), (47, 42), (42, 4)] {
-            let expected = &icon[(y * 84 + x) * 4..(y * 84 + x) * 4 + 4];
-            let got = uploaded.pixels[y * 84 + x].to_srgba_unmultiplied();
-            assert_eq!(&got[..], expected, "pixel {x},{y}");
-        }
+        assert!(
+            output
+                .textures_delta
+                .set
+                .iter()
+                .all(|(id, _)| *id == egui::TextureId::default()),
+            "only egui's own font atlas"
+        );
+        assert!(output.shapes.len() >= 2, "a disc and a triangle");
         output.textures_delta.clear();
     }
 

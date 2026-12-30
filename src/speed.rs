@@ -16,7 +16,9 @@ use crate::resample::Resampler;
 /// The slowest and fastest rates the interface offers.
 pub const RANGE: std::ops::RangeInclusive<f32> = 0.25..=2.5;
 /// One keyboard step.
-pub const STEP: f32 = 0.05;
+pub const STEP: f32 = 0.02;
+/// The finest setting: Settings moves by it, and every speed lands on it.
+pub const FINE: f32 = 0.01;
 /// Nearer than this to the target the ramp snaps to it, so floating point
 /// drift cannot leave the rate a hair off the chosen step.
 const SETTLED: f32 = 0.0001;

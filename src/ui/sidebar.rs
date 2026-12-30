@@ -2217,10 +2217,11 @@ pub fn liked_cover(ui: &egui::Ui, rect: Rect, radius: f32) {
         .unwrap_or_else(|| {
             let size = 64;
             let lerp = |a: u8, b: u8, t: f32| (a as f32 + (b as f32 - a as f32) * t) as u8;
-            let top_left = [0x45, 0x0a, 0xf5];
-            let top_right = [0x6a, 0x3a, 0xe8];
-            let bottom_left = [0x8e, 0x9f, 0xe5];
-            let bottom_right = [0xc4, 0xef, 0xd9];
+            // Monochrome: a quiet graphite fall, light from the corner.
+            let top_left = [0x5a, 0x5a, 0x5a];
+            let top_right = [0x3a, 0x3a, 0x3a];
+            let bottom_left = [0x2e, 0x2e, 0x2e];
+            let bottom_right = [0x1c, 0x1c, 0x1c];
             let pixels = (0..size)
                 .flat_map(|y| {
                     let y = y as f32 / (size - 1) as f32;

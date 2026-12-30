@@ -2,7 +2,40 @@
 //! for every message a catalog has not translated yet. The interface follows
 //! the operating system's language unless Settings names another one.
 
-pub use fastframe_i18n::{gettext, ngettext, pgettext};
+use std::borrow::Cow;
+
+/// The name the interface shows for itself.
+pub const APP_NAME: &str = "Spoot";
+
+/// Shows the interface's own name wherever a message names the app.
+fn named(text: Cow<'static, str>) -> Cow<'static, str> {
+    if text.contains("Spotifast") {
+        Cow::Owned(text.replace("Spotifast", APP_NAME))
+    } else {
+        text
+    }
+}
+
+pub fn gettext<L: fastframe_i18n::Locale>(locale: L, source: &'static str) -> Cow<'static, str> {
+    named(fastframe_i18n::gettext(locale, source))
+}
+
+pub fn pgettext<L: fastframe_i18n::Locale>(
+    locale: L,
+    context: &'static str,
+    source: &'static str,
+) -> Cow<'static, str> {
+    named(fastframe_i18n::pgettext(locale, context, source))
+}
+
+pub fn ngettext<L: fastframe_i18n::Locale>(
+    locale: L,
+    singular: &'static str,
+    plural: &'static str,
+    count: u32,
+) -> Cow<'static, str> {
+    named(fastframe_i18n::ngettext(locale, singular, plural, count))
+}
 
 include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));
 

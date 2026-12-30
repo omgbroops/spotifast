@@ -501,7 +501,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             soloist_enabled: false,
-            device_name: "Spotifast".to_string(),
+            device_name: crate::i18n::APP_NAME.to_string(),
             bitrate: 320,
             normalisation: false,
             autoplay: true,
@@ -519,7 +519,7 @@ impl Default for Settings {
             system_theme_cache: None,
             theme_pair: crate::theme::ThemePair::default(),
             home: HomeSettings::default(),
-            accent_from_art: true,
+            accent_from_art: false,
             player_bar_vis: PlayerBarVis::Off,
             player_bar_vis_click: true,
             visualizer_fps: crate::milkdrop::DEFAULT_FPS,

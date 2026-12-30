@@ -9,7 +9,7 @@ use crate::api::models::*;
 use crate::app::App;
 use crate::i18n::{Locale, gettext, ngettext, pgettext};
 use crate::model::{Action, Dialog, DragEntry, DragTrack, Page, RowContext, RowPick};
-use crate::theme::{self, Icon, Palette};
+use crate::theme::{self, Icon, Palette, WithColor as _};
 use crate::util;
 
 pub const CARD_WIDTH: f32 = 172.0;
@@ -312,17 +312,16 @@ fn paint_cover_texture(
 
 /// A soft drop shadow under a cover or card.
 pub fn paint_shadow(ui: &Ui, palette: &Palette, rect: Rect, radius: f32) {
-    if !palette.dark {
-        return;
-    }
-    let shadow = egui::epaint::Shadow {
-        offset: [0, 10],
-        blur: 28,
+    let corner = CornerRadius::same(radius as u8);
+    let color = theme::drop_color(palette);
+    ui.painter().add(theme::DROP.with_color(color).as_shape(rect, corner));
+    let card = egui::epaint::Shadow {
+        offset: [0, 3],
+        blur: 4,
         spread: 0,
-        color: Color32::from_black_alpha(120),
+        color: color.gamma_multiply(0.7),
     };
-    ui.painter()
-        .add(shadow.as_shape(rect, CornerRadius::same(radius as u8)));
+    ui.painter().add(card.as_shape(rect, corner));
 }
 
 /// Fills `rect` with a vertical gradient from `top` to `bottom`.
@@ -655,7 +654,7 @@ pub fn menu_separator(ui: &mut Ui, palette: &Palette) {
     ui.painter().hline(
         rect.x_range().shrink(6.0),
         rect.center().y,
-        Stroke::new(1.0, palette.outline),
+        Stroke::new(theme::HAIRLINE, palette.outline),
     );
 }
 
@@ -663,15 +662,10 @@ pub fn menu_separator(ui: &mut Ui, palette: &Palette) {
 pub fn menu_frame(palette: &Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(palette.overlay)
-        .stroke(Stroke::new(1.0, palette.outline))
+        .stroke(Stroke::new(theme::HAIRLINE, theme::overlay_edge(palette)))
         .corner_radius(CornerRadius::same(theme::RADIUS))
-        .inner_margin(egui::Margin::same(6))
-        .shadow(egui::epaint::Shadow {
-            offset: [0, 6],
-            blur: 20,
-            spread: 0,
-            color: palette.shadow,
-        })
+        .inner_margin(egui::Margin::same(4))
+        .shadow(theme::MENU_SHADOW.with_color(palette.shadow))
 }
 
 /// Context menu for actions on selected tracks.
@@ -1849,10 +1843,16 @@ fn track_row_contents(
     } else if hovered {
         ui.painter().rect_filled(
             rect,
-            CornerRadius::same(6),
-            palette
-                .surface_hover
-                .gamma_multiply(if palette.dark { 0.7 } else { 1.0 }),
+            CornerRadius::same(theme::RADIUS_CONTROL),
+            palette.surface.gamma_multiply(0.6),
+        );
+    } else {
+        // Rows part with a hairline, as a table's do; a highlighted row
+        // drops it so its fill reads as one piece.
+        ui.painter().hline(
+            rect.x_range().shrink(8.0),
+            rect.bottom() - theme::HAIRLINE,
+            Stroke::new(theme::HAIRLINE, palette.outline.gamma_multiply(0.7)),
         );
     }
     // The row highlight also shows keyboard focus. Do not add an outline
@@ -2553,9 +2553,9 @@ pub fn table_header(
 ) -> Option<crate::model::SortColumn> {
     use crate::model::SortColumn;
     let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
-    let font = theme::regular(12.0);
-    let color = palette.secondary;
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 40.0), Sense::hover());
+    let font = theme::medium(12.5);
+    let color = palette.dim;
     let mut clicked = None;
     let mut heading = |ui: &mut Ui, x: f32, text: &str, column: SortColumn| {
         let active = sort.filter(|sort| sort.column == column);
@@ -2673,7 +2673,7 @@ pub fn table_header(
     heading(
         ui,
         x,
-        &pgettext(locale, "column heading", "TITLE"),
+        &pgettext(locale, "column heading", "Title"),
         SortColumn::Title,
     );
     let medium = width > 560.0;
@@ -2702,7 +2702,7 @@ pub fn table_header(
         heading(
             ui,
             cx,
-            &pgettext(locale, "column heading", "ALBUM"),
+            &pgettext(locale, "column heading", "Album"),
             SortColumn::Album,
         );
         cx += album_width;
@@ -2711,7 +2711,7 @@ pub fn table_header(
         heading(
             ui,
             cx,
-            &pgettext(locale, "column heading", "ADDED BY"),
+            &pgettext(locale, "column heading", "Added by"),
             SortColumn::AddedBy,
         );
         cx += added_by_width;
@@ -2720,7 +2720,7 @@ pub fn table_header(
         heading(
             ui,
             cx,
-            &pgettext(locale, "column heading", "DATE ADDED"),
+            &pgettext(locale, "column heading", "Date added"),
             SortColumn::Added,
         );
         cx += added_width;
@@ -2729,7 +2729,7 @@ pub fn table_header(
         heading(
             ui,
             cx,
-            &pgettext(locale, "column heading", "PLAYS"),
+            &pgettext(locale, "column heading", "Plays"),
             SortColumn::Plays,
         );
     }
@@ -2786,11 +2786,11 @@ pub fn table_header(
         clicked = Some(SortColumn::Duration);
     }
     ui.painter().hline(
-        rect.x_range().shrink(8.0),
-        rect.bottom() - 0.5,
-        Stroke::new(1.0, palette.outline),
+        rect.x_range(),
+        rect.bottom() - theme::HAIRLINE,
+        Stroke::new(theme::HAIRLINE, palette.outline),
     );
-    ui.add_space(6.0);
+    ui.add_space(2.0);
     clicked
 }
 
@@ -3576,18 +3576,20 @@ pub fn search_field(
     let height = 34.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let has_focus = ui.memory(|memory| memory.has_focus(id));
+    // A well: sunk into its ground, deepening a step while it has focus.
     let fill = if has_focus {
         palette.surface_hover
     } else {
         palette.surface
     };
-    ui.painter().rect_filled(rect, height / 2.0, fill);
+    let radius = f32::from(theme::RADIUS_CONTROL);
+    ui.painter().rect_filled(rect, radius, fill);
     if has_focus {
         ui.painter().rect_stroke(
             rect,
-            height / 2.0,
-            Stroke::new(1.5, palette.text.gamma_multiply(0.6)),
-            egui::StrokeKind::Inside,
+            radius,
+            Stroke::new(2.0, palette.dim),
+            egui::StrokeKind::Outside,
         );
     }
     let icon_rect =
@@ -3681,8 +3683,14 @@ pub fn switch(ui: &mut Ui, palette: &Palette, label: &str, on: &mut bool) -> egu
         ui.painter()
             .rect_filled(rect, rect.height() / 2.0, Color32::from(fill));
         let knob_x = egui::lerp(rect.left() + 11.0..=rect.right() - 11.0, t);
+        // The knob is the ground when on, over the ink-coloured track, and
+        // the ink when off: in a monochrome palette white on white vanished.
+        let knob = egui::lerp(
+            egui::Rgba::from(palette.text)..=egui::Rgba::from(palette.on_accent),
+            t,
+        );
         ui.painter()
-            .circle_filled(pos2(knob_x, rect.center().y), 8.0, Color32::WHITE);
+            .circle_filled(pos2(knob_x, rect.center().y), 8.0, Color32::from(knob));
     }
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), *on, label)
@@ -4810,9 +4818,7 @@ mod tests {
                             .secondary
                             .gamma_multiply(if focused { 0.30 } else { 0.20 })
                     } else {
-                        palette
-                            .surface_hover
-                            .gamma_multiply(if palette.dark { 0.7 } else { 1.0 })
+                        palette.surface.gamma_multiply(0.6)
                     }]
                 );
                 if focused {

@@ -304,10 +304,19 @@ fn page_tint(app: &mut App) -> Option<Color32> {
 fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let tint = page_tint(app);
+    // The page floats on the ground the sidebar, queue and player bar share:
+    // a rounded panel a step lighter, edged by a hairline.
     egui::CentralPanel::default()
-        .frame(Frame::new().fill(palette.window))
+        .frame(Frame::new().fill(palette.panel).inner_margin(Margin {
+            left: 0,
+            right: PAGE_INSET as i8,
+            top: PAGE_INSET as i8,
+            bottom: PAGE_INSET as i8,
+        }))
         .show(ui, |ui| {
             let rect = ui.max_rect();
+            ui.painter()
+                .rect_filled(rect, f32::from(theme::RADIUS), palette.window);
             let page = app.page().clone();
             let overview = matches!(
                 page,
@@ -388,7 +397,46 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             ui.ctx()
                 .data_mut(|data| data.insert_temp(scrolled_id, scroll.state.offset.y));
             header_shadow(ui, scroll.inner_rect, scroll.state.offset.y, palette.dark);
+            page_edge(ui, rect, &palette);
         });
+}
+
+/// How far the page sits in from the window's edges.
+const PAGE_INSET: f32 = 8.0;
+
+/// Rounds the page's corners over whatever scrolled into them, then draws
+/// its hairline edge on top.
+fn page_edge(ui: &egui::Ui, rect: egui::Rect, palette: &theme::Palette) {
+    let radius = f32::from(theme::RADIUS);
+    let painter = ui.painter();
+    let steps = 8;
+    for (corner, center, start) in [
+        (rect.left_top(), rect.left_top() + vec2(radius, radius), 180.0_f32),
+        (rect.right_top(), rect.right_top() + vec2(-radius, radius), 270.0),
+        (rect.right_bottom(), rect.right_bottom() + vec2(-radius, -radius), 0.0),
+        (rect.left_bottom(), rect.left_bottom() + vec2(radius, -radius), 90.0),
+    ] {
+        // A fan from the corner to the quarter arc covers what lies outside it.
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(corner, palette.panel);
+        for step in 0..=steps {
+            let angle = (start + 90.0 * step as f32 / steps as f32).to_radians();
+            mesh.colored_vertex(
+                center + radius * vec2(angle.cos(), angle.sin()),
+                palette.panel,
+            );
+        }
+        for step in 1..=steps {
+            mesh.add_triangle(0, step, step + 1);
+        }
+        painter.add(egui::Shape::mesh(mesh));
+    }
+    painter.rect_stroke(
+        rect,
+        radius,
+        Stroke::new(theme::HAIRLINE, palette.outline),
+        egui::StrokeKind::Inside,
+    );
 }
 
 /// Where the "Why?" link of the slow-app banner leads.

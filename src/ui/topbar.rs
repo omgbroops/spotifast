@@ -171,12 +171,31 @@ fn nav_button(
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, tooltip));
     if ui.is_rect_visible(rect) {
-        let fill = if palette.dark {
-            egui::Color32::from_black_alpha(90)
+        // A raised square control, the outline icon button: it squeezes
+        // when pressed and lifts a step on hover; disabled it sinks flat.
+        let shown = egui::Rect::from_center_size(
+            rect.center(),
+            Vec2::splat(28.0 * theme::press_scale(&response, true)),
+        );
+        let radius = f32::from(theme::RADIUS_CONTROL);
+        if enabled {
+            let fill = if response.hovered() || response.has_focus() {
+                palette.surface_hover
+            } else {
+                palette.surface
+            };
+            theme::paint_raised(
+                ui.painter(),
+                palette,
+                shown,
+                radius,
+                fill,
+                theme::control_edge(palette),
+            );
         } else {
-            egui::Color32::from_black_alpha(20)
-        };
-        ui.painter().circle_filled(rect.center(), 16.0, fill);
+            ui.painter()
+                .rect_filled(shown, radius, palette.surface.gamma_multiply(0.5));
+        }
         let color = if !enabled {
             palette.dim
         } else if response.hovered() || response.has_focus() {
@@ -184,7 +203,7 @@ fn nav_button(
         } else {
             palette.secondary
         };
-        theme::paint_icon(ui, icon, rect, 20.0, color);
+        theme::paint_icon(ui, icon, rect, 16.0, color);
     }
     theme::focus_ring(ui, &response);
     if enabled {
